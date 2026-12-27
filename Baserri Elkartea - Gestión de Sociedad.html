@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baserri Elkartea - Gestión de Sociedad Gastronómica</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter y Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        baserri: {
+                            bg: '#F5F2EB',         // Crema / Piedra cálido
+                            offwhite: '#FAF8F4',   // Blanco roto
+                            forest: '#2D4A3E',     // Verde bosque vasco
+                            forestLight: '#3B6051',
+                            wood: '#8C4A32',       // Madera / Terracota
+                            woodLight: '#A85C40',
+                            slate: '#4A5568',      // Gris pizarra
+                            stone: '#E2DDD2',      // Borde piedra
+                            text: '#2B2A28',       // Carbón cálido
+                            muted: '#6B665D',      // Piedra oscuro
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F2EB;
+            color: #2B2A28;
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Scrollbar sutil */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F5F2EB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D0C9BC;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #B5AC9C;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col md:flex-row">
+
+    <!-- Contenedor de notificaciones Toast (sin usar alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 md:px-0"></div>
+
+    <!-- Modal de confirmación personalizado (sin usar confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-baserri-offwhite rounded-2xl shadow-xl max-w-md w-full p-6 border border-baserri-stone">
+            <h3 id="confirm-title" class="font-serif text-xl font-bold text-baserri-forest mb-2">¿Confirmar acción?</h3>
+            <p id="confirm-message" class="text-baserri-muted text-sm mb-6">Esta acción no se puede deshacer.</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-baserri-text bg-baserri-bg hover:bg-baserri-stone transition">Cancelar</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-baserri-wood hover:bg-baserri-woodLight transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra Superior Móvil -->
+    <header class="md:hidden bg-baserri-forest text-white p-4 flex items-center justify-between sticky top-0 z-30 shadow-md">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-baserri-wood flex items-center justify-center text-white shadow-inner">
+                <i data-lucide="home" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <h1 class="font-serif text-lg font-bold leading-tight">Baserri Elkartea</h1>
+                <p class="text-[11px] text-white/75">Sociedad Gastronómica</p>
+            </div>
+        </div>
+        <button id="mobile-menu-btn" class="p-2 rounded-lg hover:bg-white/10 transition" aria-label="Abrir menú">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+    </header>
+
+    <!-- Menú Lateral (Sidebar) -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-64 bg-baserri-forest text-white flex flex-col z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-300 shadow-xl md:shadow-none shrink-0">
+        <!-- Logo -->
+        <div class="p-6 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-baserri-wood flex items-center justify-center shadow-md">
+                    <i data-lucide="home" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif text-xl font-bold tracking-tight">Baserri</h1>
+                    <p class="text-xs text-white/75 uppercase tracking-wider font-medium">Elkartea</p>
+                </div>
+            </div>
+            <button id="close-sidebar-btn" class="md:hidden p-1 text-white/70 hover:text-white" aria-label="Cerrar menú">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Navegación -->
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <button data-tab="inicio" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-white/15 text-white shadow-sm">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span>Inicio / Resumen</span>
+            </button>
+            <button data-tab="espacios" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-white/80 hover:bg-white/10 hover:text-white">
+                <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+                <span>Comedor y Txoko</span>
+            </button>
+            <button data-tab="habitaciones" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-white/80 hover:bg-white/10 hover:text-white">
+                <i data-lucide="bed-double" class="w-5 h-5"></i>
+                <span>Habitaciones (5)</span>
+            </button>
+            <button data-tab="mantenimiento" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-white/80 hover:bg-white/10 hover:text-white">
+                <i data-lucide="wrench" class="w-5 h-5"></i>
+                <span>Mantenimiento</span>
+                <span id="badge-mantenimiento" class="ml-auto bg-baserri-wood text-white text-xs font-bold px-2 py-0.5 rounded-full hidden">0</span>
+            </button>
+            <button data-tab="finanzas" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-white/80 hover:bg-white/10 hover:text-white">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+                <span>Finanzas</span>
+            </button>
+            <button data-tab="socios" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-white/80 hover:bg-white/10 hover:text-white">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span>Socios</span>
+                <span id="badge-socios" class="ml-auto bg-white/20 text-white text-xs font-bold px-2 py-0.5 rounded-full">11</span>
+            </button>
+        </nav>
+
+        <!-- Pie del Sidebar -->
+        <div class="p-4 border-t border-white/10">
+            <div class="bg-white/5 rounded-xl p-3 mb-3">
+                <p class="text-[11px] text-white/60 uppercase tracking-wider font-semibold mb-1">Guardado local</p>
+                <div class="flex items-center gap-2 text-xs text-emerald-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    Sincronizado en navegador
+                </div>
+            </div>
+            <button onclick="resetDemoData()" class="w-full py-2 px-3 rounded-xl text-xs font-medium text-white/65 hover:text-white hover:bg-white/10 transition flex items-center justify-center gap-2">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                Restablecer datos de ejemplo
+            </button>
+        </div>
+    </aside>
+
+    <!-- Overlay móvil -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 p-4 md:p-8 lg:p-10 max-w-7xl mx-auto w-full">
+
+        <!-- ============================================== -->
+        <!-- 1. PESTAÑA: INICIO / RESUMEN                   -->
+        <!-- ============================================== -->
+        <section id="tab-inicio" class="tab-content active">
+            <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h2 class="font-serif text-3xl font-bold text-baserri-forest">Ongi etorri al Baserri</h2>
+                    <p class="text-baserri-muted mt-1">Resumen general de la sociedad, reservas y estado de la casa.</p>
+                </div>
+                <div id="current-date-display" class="text-sm font-medium text-baserri-wood bg-baserri-offwhite px-4 py-2 rounded-xl border border-baserri-stone shadow-xs self-start sm:self-auto"></div>
+            </div>
+
+            <!-- KPIs Principales -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+                <div class="bg-baserri-offwhite rounded-2xl p-5 border border-baserri-stone shadow-sm flex items-start justify-between cursor-pointer hover:border-baserri-forest/40 transition" onclick="switchTab('socios')">
+                    <div>
+                        <p class="text-xs font-semibold text-baserri-muted uppercase tracking-wider">Total Socios</p>
+                        <h3 id="kpi-socios" class="text-3xl font-bold text-baserri-forest mt-2">11</h3>
+                        <p class="text-xs text-baserri-muted mt-1">Bazkide aktiboak</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-baserri-bg text-baserri-forest">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                    </div>
+                </div>
+
+                <div class="bg-baserri-offwhite rounded-2xl p-5 border border-baserri-stone shadow-sm flex items-start justify-between cursor-pointer hover:border-baserri-forest/40 transition" onclick="switchTab('espacios')">
+                    <div>
+                        <p class="text-xs font-semibold text-baserri-muted uppercase tracking-wider">Comedor / Txoko</p>
+                        <h3 id="kpi-espacios" class="text-3xl font-bold text-baserri-forest mt-2">0</h3>
+                        <p class="text-xs text-baserri-muted mt-1">Reservas activas</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-baserri-bg text-baserri-forest">
+                        <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+                    </div>
+                </div>
+
+                <div class="bg-baserri-offwhite rounded-2xl p-5 border border-baserri-stone shadow-sm flex items-start justify-between cursor-pointer hover:border-baserri-forest/40 transition" onclick="switchTab('habitaciones')">
+                    <div>
+                        <p class="text-xs font-semibold text-baserri-muted uppercase tracking-wider">Habitaciones Hoy</p>
+                        <h3 id="kpi-habitaciones" class="text-3xl font-bold text-baserri-forest mt-2">0 / 5</h3>
+                        <p class="text-xs text-baserri-muted mt-1">Libres hoy</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-baserri-bg text-baserri-wood">
+                        <i data-lucide="bed-double" class="w-5 h-5"></i>
+                    </div>
+                </div>
+
+                <div class="bg-baserri-offwhite rounded-2xl p-5 border border-baserri-stone shadow-sm flex items-start justify-between cursor-pointer hover:border-baserri-forest/40 transition" onclick="switchTab('mantenimiento')">
+                    <div>
+                        <p class="text-xs font-semibold text-baserri-muted uppercase tracking-wider">Mantenimiento</p>
+                        <h3 id="kpi-mantenimiento" class="text-3xl font-bold text-baserri-wood mt-2">0</h3>
+                        <p class="text-xs text-baserri-muted mt-1">Tareas pendientes</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-orange-50 text-baserri-wood">
+                        <i data-lucide="wrench" class="w-5 h-5"></i>
+                    </div>
+                </div>
+
+                <div class="bg-baserri-offwhite rounded-2xl p-5 border border-baserri-stone shadow-sm flex items-start justify-between cursor-pointer hover:border-baserri-forest/40 transition" onclick="switchTab('finanzas')">
+                    <div>
+                        <p class="text-xs font-semibold text-baserri-muted uppercase tracking-wider">Saldo en Caja</p>
+                        <h3 id="kpi-saldo" class="text-2xl font-bold text-baserri-forest mt-2">0,00 €</h3>
+                        <p class="text-xs text-emerald-700 mt-1">Finanzas al día</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-700">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tablas rápidas -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Próximas comidas/cenas -->
+                <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-baserri-stone flex items-center justify-between bg-baserri-bg/60">
+                        <h3 class="font-serif text-lg font-bold text-baserri-forest flex items-center gap-2">
+                            <i data-lucide="calendar" class="w-5 h-5 text-baserri-wood"></i>
+                            Próximas Comidas y Cenas
+                        </h3>
+                        <button onclick="switchTab('espacios')" class="text-xs font-semibold text-baserri-wood hover:underline">Ver todas</button>
+                    </div>
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-baserri-stone/70 text-[11px] uppercase tracking-wider text-baserri-muted bg-baserri-bg/30">
+                                    <th class="p-3.5 font-semibold">Fecha</th>
+                                    <th class="p-3.5 font-semibold">Espacio / Turno</th>
+                                    <th class="p-3.5 font-semibold">Socio/a</th>
+                                    <th class="p-3.5 font-semibold text-center">Pax</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inicio-tabla-espacios" class="divide-y divide-baserri-stone/60 text-sm">
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tareas de mantenimiento urgentes -->
+                <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm overflow-hidden flex flex-col">
+                    <div class="p-5 border-b border-baserri-stone flex items-center justify-between bg-baserri-bg/60">
+                        <h3 class="font-serif text-lg font-bold text-baserri-forest flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-5 h-5 text-baserri-wood"></i>
+                            Mantenimiento Urgente / Pendiente
+                        </h3>
+                        <button onclick="switchTab('mantenimiento')" class="text-xs font-semibold text-baserri-wood hover:underline">Gestionar</button>
+                    </div>
+                    <div id="inicio-lista-mantenimiento" class="p-5 divide-y divide-baserri-stone/60 flex-1">
+                        <!-- Dinámico -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 2. PESTAÑA: COMEDOR Y TXOKO                    -->
+        <!-- ============================================== -->
+        <section id="tab-espacios" class="tab-content">
+            <div class="mb-6">
+                <h2 class="font-serif text-3xl font-bold text-baserri-forest">Comedor y Txoko</h2>
+                <p class="text-baserri-muted mt-1">Reserva espacio para desayuno, comida o cena. Evitamos solapamientos automáticamente.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Formulario de Reserva -->
+                <div class="lg:col-span-1">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm p-6 sticky top-6">
+                        <h3 class="font-serif text-xl font-bold text-baserri-forest mb-4 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-baserri-wood"></i>
+                            Nueva Reserva
+                        </h3>
+                        <form id="form-espacios" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Espacio</label>
+                                <select id="esp-espacio" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                    <option value="Comedor">Comedor Principal (hasta 24 pax)</option>
+                                    <option value="Txoko">Txoko / Cocina (hasta 14 pax)</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Fecha</label>
+                                    <input type="date" id="esp-fecha" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Turno</label>
+                                    <select id="esp-turno" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                        <option value="Desayuno">Desayuno</option>
+                                        <option value="Comida" selected>Comida</option>
+                                        <option value="Cena">Cena</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Socio/a responsable</label>
+                                <select id="esp-socio" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                    <!-- Dinámico -->
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Nº de Comensales</label>
+                                <input type="number" id="esp-comensales" min="1" max="30" value="6" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Notas (Opcional)</label>
+                                <input type="text" id="esp-notas" placeholder="Ej: Usaremos la parrilla, alubiada..." class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                            </div>
+
+                            <button type="submit" class="w-full py-3 rounded-xl bg-baserri-forest hover:bg-baserri-forestLight text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                                Confirmar Reserva
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Agenda con filtros -->
+                <div class="lg:col-span-2">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-baserri-stone flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-baserri-bg/60">
+                            <h3 class="font-serif text-lg font-bold text-baserri-forest">Agenda de Reservas</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <select id="filtro-espacio" class="rounded-lg border border-baserri-stone px-3 py-1.5 text-xs bg-white focus:outline-none">
+                                    <option value="Todos">Todos los espacios</option>
+                                    <option value="Comedor">Comedor</option>
+                                    <option value="Txoko">Txoko</option>
+                                </select>
+                                <select id="filtro-turno" class="rounded-lg border border-baserri-stone px-3 py-1.5 text-xs bg-white focus:outline-none">
+                                    <option value="Todos">Todos los turnos</option>
+                                    <option value="Desayuno">Desayuno</option>
+                                    <option value="Comida">Comida</option>
+                                    <option value="Cena">Cena</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="lista-espacios" class="p-5 space-y-3">
+                            <!-- Dinámico -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 3. PESTAÑA: HABITACIONES (5)                   -->
+        <!-- ============================================== -->
+        <section id="tab-habitaciones" class="tab-content">
+            <div class="mb-6">
+                <h2 class="font-serif text-3xl font-bold text-baserri-forest">Habitaciones del Baserri</h2>
+                <p class="text-baserri-muted mt-1">5 acogedoras habitaciones para descansar tras las comidas o disfrutar del fin de semana.</p>
+            </div>
+
+            <!-- Tarjetas de las 5 habitaciones -->
+            <div id="grid-habitaciones" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+                <!-- Dinámico -->
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Formulario de Reserva de Habitación -->
+                <div class="lg:col-span-1">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm p-6 sticky top-6">
+                        <h3 class="font-serif text-xl font-bold text-baserri-forest mb-4 flex items-center gap-2">
+                            <i data-lucide="key-round" class="w-5 h-5 text-baserri-wood"></i>
+                            Reservar Habitación
+                        </h3>
+                        <form id="form-habitaciones" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Habitación</label>
+                                <select id="hab-id" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                    <!-- Dinámico -->
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Entrada</label>
+                                    <input type="date" id="hab-entrada" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Salida</label>
+                                    <input type="date" id="hab-salida" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Socio/a responsable</label>
+                                <select id="hab-socio" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                    <!-- Dinámico -->
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-baserri-forest hover:bg-baserri-forestLight text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                                Confirmar Estancia
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Listado de estancias -->
+                <div class="lg:col-span-2">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-baserri-stone bg-baserri-bg/60">
+                            <h3 class="font-serif text-lg font-bold text-baserri-forest">Reservas de Habitaciones</h3>
+                        </div>
+                        <div id="lista-habitaciones" class="p-5 space-y-3">
+                            <!-- Dinámico -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 4. PESTAÑA: MANTENIMIENTO                      -->
+        <!-- ============================================== -->
+        <section id="tab-mantenimiento" class="tab-content">
+            <div class="mb-6">
+                <h2 class="font-serif text-3xl font-bold text-baserri-forest">Mantenimiento del Baserri</h2>
+                <p class="text-baserri-muted mt-1">Tablón de incidencias, reparaciones y tareas en auzolan para cuidar la casa.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Formulario de Mantenimiento -->
+                <div class="lg:col-span-1">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm p-6 sticky top-6">
+                        <h3 class="font-serif text-xl font-bold text-baserri-forest mb-4 flex items-center gap-2">
+                            <i data-lucide="plus-square" class="w-5 h-5 text-baserri-wood"></i>
+                            Nueva Tarea / Incidencia
+                        </h3>
+                        <form id="form-mantenimiento" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Título</label>
+                                <input type="text" id="mant-titulo" required placeholder="Ej: Arreglar bisagra puerta jardín" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Prioridad</label>
+                                    <select id="mant-prioridad" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none">
+                                        <option value="Baja">Baja</option>
+                                        <option value="Media" selected>Media</option>
+                                        <option value="Alta">Alta</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Socio/a responsable</label>
+                                    <select id="mant-responsable" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none">
+                                        <!-- Dinámico -->
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Descripción</label>
+                                <textarea id="mant-desc" rows="3" placeholder="Detalles de la tarea o materiales necesarios..." class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-baserri-wood hover:bg-baserri-woodLight text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                Añadir Tarea
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tablón de Tareas -->
+                <div class="lg:col-span-2">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-baserri-stone flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-baserri-bg/60">
+                            <h3 class="font-serif text-lg font-bold text-baserri-forest">Tablón de Incidencias</h3>
+                            <select id="filtro-mantenimiento" class="rounded-lg border border-baserri-stone px-3 py-1.5 text-xs bg-white focus:outline-none">
+                                <option value="Todos">Todos los estados</option>
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="En proceso">En proceso</option>
+                                <option value="Resuelto">Resuelto</option>
+                            </select>
+                        </div>
+                        <div id="lista-mantenimiento" class="p-5 space-y-4">
+                            <!-- Dinámico -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 5. PESTAÑA: FINANZAS                           -->
+        <!-- ============================================== -->
+        <section id="tab-finanzas" class="tab-content">
+            <div class="mb-6">
+                <h2 class="font-serif text-3xl font-bold text-baserri-forest">Finanzas y Caja</h2>
+                <p class="text-baserri-muted mt-1">Cuentas claras entre todos: cuotas, botes de comidas, leña, bebidas y suministros.</p>
+            </div>
+
+            <!-- Tarjetas de Resumen Financiero -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                <div class="bg-baserri-forest text-white rounded-2xl p-6 shadow-md">
+                    <p class="text-xs font-medium text-white/75 uppercase tracking-wider">Saldo en Caja</p>
+                    <h3 id="fin-saldo" class="text-3xl font-bold mt-2">0,00 €</h3>
+                </div>
+                <div class="bg-baserri-offwhite rounded-2xl p-6 border border-baserri-stone shadow-sm">
+                    <p class="text-xs font-semibold text-baserri-muted uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="trending-up" class="w-4 h-4 text-emerald-700"></i> Ingresos Totales
+                    </p>
+                    <h3 id="fin-ingresos" class="text-3xl font-bold text-emerald-700 mt-2">0,00 €</h3>
+                </div>
+                <div class="bg-baserri-offwhite rounded-2xl p-6 border border-baserri-stone shadow-sm">
+                    <p class="text-xs font-semibold text-baserri-muted uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="trending-down" class="w-4 h-4 text-baserri-wood"></i> Gastos Totales
+                    </p>
+                    <h3 id="fin-gastos" class="text-3xl font-bold text-baserri-wood mt-2">0,00 €</h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Formulario de Finanzas -->
+                <div class="lg:col-span-1">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm p-6 sticky top-6">
+                        <h3 class="font-serif text-xl font-bold text-baserri-forest mb-4 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-baserri-wood"></i>
+                            Nuevo Movimiento
+                        </h3>
+                        <form id="form-finanzas" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="fin-tipo" value="Ingreso" checked class="peer sr-only">
+                                    <div class="text-center py-2.5 rounded-xl border border-baserri-stone text-sm font-semibold bg-white peer-checked:bg-emerald-700 peer-checked:text-white peer-checked:border-emerald-700 transition">
+                                        + Ingreso
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="fin-tipo" value="Gasto" class="peer sr-only">
+                                    <div class="text-center py-2.5 rounded-xl border border-baserri-stone text-sm font-semibold bg-white peer-checked:bg-baserri-wood peer-checked:text-white peer-checked:border-baserri-wood transition">
+                                        - Gasto
+                                    </div>
+                                </label>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Concepto</label>
+                                <input type="text" id="fin-concepto" required placeholder="Ej: Bote cena cuadrilla" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Importe (€)</label>
+                                    <input type="number" id="fin-importe" step="0.01" min="0.01" required placeholder="0.00" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Fecha</label>
+                                    <input type="date" id="fin-fecha" required class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Categoría</label>
+                                <select id="fin-categoria" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none">
+                                    <option value="Cuotas">Cuotas</option>
+                                    <option value="Comidas / Bote">Comidas / Bote</option>
+                                    <option value="Bebidas">Bebidas / Bodega</option>
+                                    <option value="Leña">Leña</option>
+                                    <option value="Reparaciones">Reparaciones / Ferretería</option>
+                                    <option value="Luz / Suministros">Luz / Suministros</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Socio/a relacionado</label>
+                                <select id="fin-socio" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                                    <!-- Dinámico -->
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-baserri-forest hover:bg-baserri-forestLight text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                Guardar Movimiento
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tabla de Movimientos -->
+                <div class="lg:col-span-2">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-baserri-stone flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-baserri-bg/60">
+                            <h3 class="font-serif text-lg font-bold text-baserri-forest">Historial de Movimientos</h3>
+                            <select id="filtro-finanzas" class="rounded-lg border border-baserri-stone px-3 py-1.5 text-xs bg-white focus:outline-none">
+                                <option value="Todos">Todos</option>
+                                <option value="Ingreso">Solo Ingresos</option>
+                                <option value="Gasto">Solo Gastos</option>
+                            </select>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-baserri-stone text-[11px] uppercase tracking-wider text-baserri-muted bg-baserri-bg/30">
+                                        <th class="p-4 font-semibold">Fecha</th>
+                                        <th class="p-4 font-semibold">Concepto</th>
+                                        <th class="p-4 font-semibold">Socio/a</th>
+                                        <th class="p-4 font-semibold">Categoría</th>
+                                        <th class="p-4 font-semibold text-right">Importe</th>
+                                        <th class="p-4 font-semibold text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-finanzas" class="divide-y divide-baserri-stone/60 text-sm">
+                                    <!-- Dinámico -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 6. PESTAÑA: SOCIOS                             -->
+        <!-- ============================================== -->
+        <section id="tab-socios" class="tab-content">
+            <div class="mb-6">
+                <h2 class="font-serif text-3xl font-bold text-baserri-forest">Socios (Bazkideak)</h2>
+                <p class="text-baserri-muted mt-1">Miembros del baserri con su actividad de reservas y tareas asignadas.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Añadir Socio -->
+                <div class="lg:col-span-1">
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone shadow-sm p-6 sticky top-6">
+                        <h3 class="font-serif text-xl font-bold text-baserri-forest mb-4 flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-5 h-5 text-baserri-wood"></i>
+                            Añadir Nuevo Socio/a
+                        </h3>
+                        <form id="form-socios" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-baserri-muted uppercase mb-1">Nombre completo</label>
+                                <input type="text" id="socio-nombre" required placeholder="Ej: Jon Etxebarria" class="w-full rounded-xl border border-baserri-stone px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-baserri-forest">
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-baserri-forest hover:bg-baserri-forestLight text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                Añadir a la Sociedad
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Socios -->
+                <div class="lg:col-span-2">
+                    <div id="grid-socios" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Dinámico -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- LÓGICA JAVASCRIPT -->
+    <script>
+        const STORAGE_KEY = 'baserri_elkartea_full_v1';
+
+        // Los 11 socios exactos
+        const SOCIOS_INICIALES = [
+            'Iker Mendi',
+            'Ane',
+            'Nerea',
+            'Iste',
+            'Itsaso',
+            'Iker Agirre',
+            'Ander',
+            'Martin',
+            'Laida',
+            'Beñat',
+            'Olaia'
+        ];
+
+        // Colores únicos y armónicos para cada avatar
+        const AVATAR_PALETTE = [
+            '#2D4A3E', // Verde bosque
+            '#8C4A32', // Madera / Terracota
+            '#4A5568', // Gris pizarra
+            '#6B4F3B', // Roble oscuro
+            '#3F6212', // Verde musgo
+            '#9A3412', // Teja quemada
+            '#1E4E5F', // Azul kantauri oscuro
+            '#5B4B8A', // Ciruela suave
+            '#7C5A3C', // Avellana
+            '#2F5E4E', // Pino
+            '#8A3B4C'  // Vino tinto
+        ];
+
+        // Las 5 habitaciones con nombres vascos
+        const HABITACIONES_INFO = [
+            { id: 'haritza', nombre: 'Haritza', subtitulo: 'Roble', capacidad: 2, camas: '1 Cama doble', desc: 'Balcón sur con vistas al monte y vigas vistas.' },
+            { id: 'pagoa', nombre: 'Pagoa', subtitulo: 'Haya', capacidad: 2, camas: '2 Camas individuales', desc: 'Muy luminosa y tranquila, junto al jardín.' },
+            { id: 'gorosti', nombre: 'Gorosti', subtitulo: 'Acebo', capacidad: 3, camas: '1 Doble + 1 Individual', desc: 'Acogedora y espaciosa, ideal para familias.' },
+            { id: 'aizkorri', nombre: 'Aizkorri', subtitulo: 'Sierra', capacidad: 4, camas: '2 Literas (4 plazas)', desc: 'Perfecta para grupos y escapadas de cuadrilla.' },
+            { id: 'txindoki', nombre: 'Txindoki', subtitulo: 'Monte', capacidad: 2, camas: '1 Cama doble', desc: 'Bajo cubierta con encanto rústico y buena luz.' }
+        ];
+
+        function getDateStr(daysOffset = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Datos de ejemplo realistas repartidos entre los 11 socios
+        function getDefaultData() {
+            return {
+                socios: SOCIOS_INICIALES.map((nombre, idx) => ({
+                    id: idx + 1,
+                    nombre,
+                    color: AVATAR_PALETTE[idx % AVATAR_PALETTE.length]
+                })),
+                espacios: [
+                    { id: 1, espacio: 'Comedor', fecha: getDateStr(0), turno: 'Comida', socio: 'Iker Mendi', comensales: 12, notas: 'Comida de cuadrilla con alubias de Tolosa y sacramentos' },
+                    { id: 2, espacio: 'Txoko', fecha: getDateStr(0), turno: 'Cena', socio: 'Ander', comensales: 8, notas: 'Cena en el txoko, parrilla de chuletón' },
+                    { id: 3, espacio: 'Txoko', fecha: getDateStr(1), turno: 'Desayuno', socio: 'Ane', comensales: 6, notas: 'Desayuno montañero antes de subir al monte' },
+                    { id: 4, espacio: 'Comedor', fecha: getDateStr(2), turno: 'Cena', socio: 'Nerea', comensales: 15, notas: 'Cena de cumpleaños con tarta' },
+                    { id: 5, espacio: 'Comedor', fecha: getDateStr(4), turno: 'Comida', socio: 'Itsaso', comensales: 14, notas: 'Comida familiar de domingo' }
+                ],
+                habitaciones: [
+                    { id: 101, habId: 'haritza', entrada: getDateStr(0), salida: getDateStr(2), socio: 'Laida' },
+                    { id: 102, habId: 'pagoa', entrada: getDateStr(0), salida: getDateStr(1), socio: 'Beñat' },
+                    { id: 103, habId: 'aizkorri', entrada: getDateStr(2), salida: getDateStr(4), socio: 'Olaia' },
+                    { id: 104, habId: 'txindoki', entrada: getDateStr(5), salida: getDateStr(7), socio: 'Martin' }
+                ],
+                mantenimiento: [
+                    { id: 201, titulo: 'Revisar tiro de la chimenea', desc: 'Hace un poco de humo al encender el fuego bajo en el txoko.', prioridad: 'Alta', estado: 'Pendiente', responsable: 'Iker Agirre' },
+                    { id: 202, titulo: 'Traer leña de roble', desc: 'Reponer el leñero exterior antes del fin de semana.', prioridad: 'Alta', estado: 'En proceso', responsable: 'Iste' },
+                    { id: 203, titulo: 'Arreglar grifo del txoko', desc: 'Gotea ligeramente la junta del grifo de agua fría.', prioridad: 'Media', estado: 'Pendiente', responsable: 'Ander' },
+                    { id: 204, titulo: 'Cambiar bombilla de Haritza', desc: 'La lámpara de la mesilla izquierda se ha fundido.', prioridad: 'Baja', estado: 'Resuelto', responsable: 'Beñat' },
+                    { id: 205, titulo: 'Limpiar canalones', desc: 'Quitar hojas acumuladas en el lado norte del tejado.', prioridad: 'Media', estado: 'Pendiente', responsable: 'Iker Mendi' }
+                ],
+                finanzas: [
+                    { id: 301, tipo: 'Ingreso', concepto: 'Cuota trimestral sociedad', importe: 220.00, fecha: getDateStr(-12), categoria: 'Cuotas', socio: 'Ane' },
+                    { id: 302, tipo: 'Ingreso', concepto: 'Bote cena cumpleaños', importe: 145.00, fecha: getDateStr(-9), categoria: 'Comidas / Bote', socio: 'Nerea' },
+                    { id: 303, tipo: 'Gasto', concepto: 'Pedido de leña seca (2 carros)', importe: 180.00, fecha: getDateStr(-8), categoria: 'Leña', socio: 'Iste' },
+                    { id: 304, tipo: 'Gasto', concepto: 'Reposición Txakoli y Rioja bodega', importe: 132.50, fecha: getDateStr(-6), categoria: 'Bebidas', socio: 'Iker Agirre' },
+                    { id: 305, tipo: 'Ingreso', concepto: 'Cuota trimestral sociedad', importe: 220.00, fecha: getDateStr(-5), categoria: 'Cuotas', socio: 'Olaia' },
+                    { id: 306, tipo: 'Gasto', concepto: 'Factura de la luz mensual', importe: 118.40, fecha: getDateStr(-4), categoria: 'Luz / Suministros', socio: 'Martin' },
+                    { id: 307, tipo: 'Ingreso', concepto: 'Bote comida familiar', importe: 95.00, fecha: getDateStr(-2), categoria: 'Comidas / Bote', socio: 'Itsaso' },
+                    { id: 308, tipo: 'Gasto', concepto: 'Materiales ferretería (grifo y bombillas)', importe: 34.90, fecha: getDateStr(-1), categoria: 'Reparaciones', socio: 'Laida' }
+                ]
+            };
+        }
+
+        let state = loadData();
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.socios) && parsed.socios.length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Error leyendo localStorage:', e);
+            }
+            const defaults = getDefaultData();
+            saveData(defaults);
+            return defaults;
+        }
+
+        function saveData(data = state) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.error('Error guardando en localStorage:', e);
+                showToast('No se pudieron guardar los cambios.', 'error');
+            }
+        }
+
+        function resetDemoData() {
+            showConfirm('¿Restablecer datos de ejemplo?', 'Se volverán a cargar los 11 socios y los datos de ejemplo iniciales.', () => {
+                state = getDefaultData();
+                saveData();
+                renderAll();
+                showToast('Datos de ejemplo restablecidos.', 'success');
+            });
+        }
+
+        // ==========================================
+        // UTILIDADES UI
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-baserri-forest text-white border-emerald-700',
+                error: 'bg-red-800 text-white border-red-700',
+                warning: 'bg-amber-700 text-white border-amber-600',
+                info: 'bg-baserri-slate text-white border-slate-600'
+            };
+            toast.className = `pointer-events-auto p-4 rounded-xl shadow-lg border text-sm font-medium transform transition-all duration-300 translate-x-full ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.remove('translate-x-full'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        let confirmCallback = null;
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.remove('flex');
+            confirmCallback = null;
+        });
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            document.getElementById('confirm-modal').classList.add('hidden');
+            document.getElementById('confirm-modal').classList.remove('flex');
+            confirmCallback = null;
+        });
+
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(num);
+        }
+
+        function formatDateES(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function getInitials(name) {
+            if (!name) return '?';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        // ==========================================
+        // NAVEGACIÓN
+        // ==========================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('bg-white/15', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-white/80');
+                } else {
+                    btn.classList.remove('bg-white/15', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-white/80');
+                }
+            });
+
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.remove('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.remove('hidden');
+        });
+        document.getElementById('close-sidebar-btn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.add('hidden');
+        });
+        document.getElementById('sidebar-overlay').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.add('hidden');
+        });
+
+        // ==========================================
+        // DESPLEGABLES DINÁMICOS DE SOCIOS
+        // ==========================================
+        function populateSocioSelects() {
+            const sociosList = state.socios || [];
+            const options = sociosList.map(s => `<option value="${s.nombre}">${s.nombre}</option>`).join('');
+
+            ['esp-socio', 'hab-socio'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = options || '<option value="">Sin socios</option>';
+                if (prev && sociosList.some(s => s.nombre === prev)) el.value = prev;
+            });
+
+            const mantEl = document.getElementById('mant-responsable');
+            if (mantEl) {
+                const prev = mantEl.value;
+                mantEl.innerHTML = `<option value="Sin asignar">Sin asignar</option>${options}`;
+                if (prev && (prev === 'Sin asignar' || sociosList.some(s => s.nombre === prev))) mantEl.value = prev;
+            }
+
+            const finEl = document.getElementById('fin-socio');
+            if (finEl) {
+                const prev = finEl.value;
+                finEl.innerHTML = `<option value="Sociedad">Sociedad (General)</option>${options}`;
+                if (prev && (prev === 'Sociedad' || sociosList.some(s => s.nombre === prev))) finEl.value = prev;
+            }
+        }
+
+        // ==========================================
+        // 1. INICIO / RESUMEN
+        // ==========================================
+        function renderInicio() {
+            const today = getDateStr(0);
+            const hoyLegible = new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('current-date-display').textContent = hoyLegible.charAt(0).toUpperCase() + hoyLegible.slice(1);
+
+            const totalSocios = state.socios.length;
+            document.getElementById('kpi-socios').textContent = totalSocios;
+            document.getElementById('badge-socios').textContent = totalSocios;
+
+            const proxEspacios = state.espacios.filter(r => r.fecha >= today).sort((a, b) => a.fecha.localeCompare(b.fecha));
+            document.getElementById('kpi-espacios').textContent = proxEspacios.length;
+
+            const ocupadasHoy = new Set();
+            state.habitaciones.forEach(r => {
+                if (today >= r.entrada && today < r.salida) ocupadasHoy.add(r.habId);
+            });
+            const libresHoy = 5 - ocupadasHoy.size;
+            document.getElementById('kpi-habitaciones').textContent = `${libresHoy} / 5`;
+
+            const pendMant = state.mantenimiento.filter(m => m.estado !== 'Resuelto');
+            document.getElementById('kpi-mantenimiento').textContent = pendMant.length;
+
+            const badgeMant = document.getElementById('badge-mantenimiento');
+            if (pendMant.length > 0) {
+                badgeMant.textContent = pendMant.length;
+                badgeMant.classList.remove('hidden');
+            } else {
+                badgeMant.classList.add('hidden');
+            }
+
+            const saldo = state.finanzas.reduce((acc, m) => acc + (m.tipo === 'Ingreso' ? Number(m.importe) : -Number(m.importe)), 0);
+            document.getElementById('kpi-saldo').textContent = formatCurrency(saldo);
+
+            // Tabla próximas comidas/cenas
+            const tbody = document.getElementById('inicio-tabla-espacios');
+            if (proxEspacios.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-baserri-muted text-sm">No hay reservas próximas.</td></tr>';
+            } else {
+                tbody.innerHTML = proxEspacios.slice(0, 5).map(r => `
+                    <tr class="hover:bg-baserri-bg/40 transition">
+                        <td class="p-3.5 text-xs font-bold text-baserri-wood whitespace-nowrap">${formatDateES(r.fecha)}</td>
+                        <td class="p-3.5">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-baserri-bg text-baserri-forest border border-baserri-stone">${r.espacio}</span>
+                            <span class="text-xs font-semibold text-baserri-slate ml-1">${r.turno}</span>
+                        </td>
+                        <td class="p-3.5 font-medium text-baserri-text">${r.socio}</td>
+                        <td class="p-3.5 text-center text-xs font-bold text-baserri-muted">${r.comensales}</td>
+                    </tr>
+                `).join('');
+            }
+
+            // Lista rápida mantenimiento urgente/pendiente
+            const contMant = document.getElementById('inicio-lista-mantenimiento');
+            const ordenPrioridad = { 'Alta': 1, 'Media': 2, 'Baja': 3 };
+            const urgentes = [...pendMant].sort((a, b) => (ordenPrioridad[a.prioridad] || 9) - (ordenPrioridad[b.prioridad] || 9));
+            if (urgentes.length === 0) {
+                contMant.innerHTML = '<p class="text-sm text-emerald-700 py-6 text-center font-medium">¡Todo en orden! No hay tareas pendientes.</p>';
+            } else {
+                contMant.innerHTML = urgentes.slice(0, 4).map(m => `
+                    <div class="py-3 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-semibold text-baserri-text">${m.titulo}</p>
+                            <p class="text-xs text-baserri-muted mt-0.5">Responsable: <span class="font-medium text-baserri-wood">${m.responsable}</span> • ${m.estado}</p>
+                        </div>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${m.prioridad === 'Alta' ? 'bg-red-100 text-red-700' : m.prioridad === 'Media' ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-700'}">
+                            ${m.prioridad}
+                        </span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // ==========================================
+        // 2. COMEDOR Y TXOKO
+        // ==========================================
+        function renderEspacios() {
+            const fEsp = document.getElementById('filtro-espacio').value;
+            const fTurno = document.getElementById('filtro-turno').value;
+            const list = document.getElementById('lista-espacios');
+
+            let items = [...state.espacios].sort((a, b) => a.fecha.localeCompare(b.fecha));
+            if (fEsp !== 'Todos') items = items.filter(i => i.espacio === fEsp);
+            if (fTurno !== 'Todos') items = items.filter(i => i.turno === fTurno);
+
+            if (items.length === 0) {
+                list.innerHTML = '<p class="text-sm text-baserri-muted text-center py-8">No hay reservas con estos filtros.</p>';
+                return;
+            }
+
+            list.innerHTML = items.map(r => `
+                <div class="p-4 rounded-xl border border-baserri-stone bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-xs transition">
+                    <div class="flex items-start gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-baserri-bg border border-baserri-stone flex flex-col items-center justify-center shrink-0">
+                            <span class="text-[10px] font-bold text-baserri-wood">${formatDateES(r.fecha).slice(0, 5)}</span>
+                            <i data-lucide="${r.turno === 'Desayuno' ? 'coffee' : r.turno === 'Comida' ? 'sun' : 'moon'}" class="w-4 h-4 text-baserri-forest mt-0.5"></i>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm font-bold text-baserri-forest">${r.espacio}</span>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-baserri-bg border border-baserri-stone text-baserri-wood">${r.turno}</span>
+                                <span class="text-xs text-baserri-muted">${r.comensales} pax</span>
+                            </div>
+                            <p class="text-sm font-semibold text-baserri-text mt-1">${r.socio}</p>
+                            ${r.notas ? `<p class="text-xs text-baserri-muted italic mt-0.5">"${r.notas}"</p>` : ''}
+                        </div>
+                    </div>
+                    <button onclick="deleteEspacio(${r.id})" class="self-end sm:self-center text-xs font-medium text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        document.getElementById('filtro-espacio').addEventListener('change', renderEspacios);
+        document.getElementById('filtro-turno').addEventListener('change', renderEspacios);
+
+        document.getElementById('form-espacios').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const espacio = document.getElementById('esp-espacio').value;
+            const fecha = document.getElementById('esp-fecha').value;
+            const turno = document.getElementById('esp-turno').value;
+            const socio = document.getElementById('esp-socio').value;
+            const comensales = parseInt(document.getElementById('esp-comensales').value, 10);
+            const notas = document.getElementById('esp-notas').value.trim();
+
+            const conflicto = state.espacios.find(r => r.espacio === espacio && r.fecha === fecha && r.turno === turno);
+            if (conflicto) {
+                showToast(`¡Solapamiento! ${espacio} ya está reservado por ${conflicto.socio} para la ${turno} del ${formatDateES(fecha)}.`, 'warning');
+                return;
+            }
+
+            state.espacios.push({ id: Date.now(), espacio, fecha, turno, socio, comensales, notas });
+            saveData();
+            e.target.reset();
+            document.getElementById('esp-fecha').value = getDateStr(0);
+            document.getElementById('esp-comensales').value = 6;
+            renderAll();
+            showToast('Reserva de espacio confirmada.', 'success');
+        });
+
+        function deleteEspacio(id) {
+            showConfirm('¿Eliminar reserva?', 'Se borrará esta reserva de Comedor/Txoko.', () => {
+                state.espacios = state.espacios.filter(r => r.id !== id);
+                saveData();
+                renderAll();
+                showToast('Reserva eliminada.', 'info');
+            });
+        }
+
+        // ==========================================
+        // 3. HABITACIONES (5)
+        // ==========================================
+        function renderHabitaciones() {
+            const today = getDateStr(0);
+
+            const selectHab = document.getElementById('hab-id');
+            if (selectHab.options.length === 0) {
+                HABITACIONES_INFO.forEach(h => {
+                    const opt = document.createElement('option');
+                    opt.value = h.id;
+                    opt.textContent = `${h.nombre} (${h.capacidad} pax)`;
+                    selectHab.appendChild(opt);
+                });
+            }
+
+            const grid = document.getElementById('grid-habitaciones');
+            grid.innerHTML = HABITACIONES_INFO.map(h => {
+                const reservaHoy = state.habitaciones.find(r => r.habId === h.id && today >= r.entrada && today < r.salida);
+                return `
+                    <div class="bg-baserri-offwhite rounded-2xl border ${reservaHoy ? 'border-baserri-wood/60' : 'border-baserri-stone'} p-5 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <div>
+                                    <h4 class="font-serif text-lg font-bold text-baserri-forest">${h.nombre}</h4>
+                                    <p class="text-[11px] uppercase tracking-wider text-baserri-muted font-semibold">${h.subtitulo}</p>
+                                </div>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${reservaHoy ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">
+                                    ${reservaHoy ? 'Ocupada' : 'Libre hoy'}
+                                </span>
+                            </div>
+                            <p class="text-xs text-baserri-muted mb-3">${h.desc}</p>
+                            <div class="flex items-center gap-3 text-xs font-medium text-baserri-wood">
+                                <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i> ${h.capacidad} plazas</span>
+                                <span class="flex items-center gap-1"><i data-lucide="bed" class="w-3.5 h-3.5"></i> ${h.camas}</span>
+                            </div>
+                        </div>
+                        ${reservaHoy ? `<p class="text-xs text-baserri-wood font-semibold mt-4 pt-3 border-t border-baserri-stone/60">Ocupada por ${reservaHoy.socio} hasta el ${formatDateES(reservaHoy.salida)}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const list = document.getElementById('lista-habitaciones');
+            const items = [...state.habitaciones].sort((a, b) => a.entrada.localeCompare(b.entrada));
+            if (items.length === 0) {
+                list.innerHTML = '<p class="text-sm text-baserri-muted text-center py-8">No hay estancias reservadas.</p>';
+            } else {
+                list.innerHTML = items.map(r => {
+                    const hab = HABITACIONES_INFO.find(h => h.id === r.habId) || { nombre: r.habId };
+                    return `
+                        <div class="p-4 rounded-xl border border-baserri-stone bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-bold text-baserri-forest">${hab.nombre}</span>
+                                    <span class="text-xs text-baserri-muted">• ${r.socio}</span>
+                                </div>
+                                <p class="text-xs text-baserri-wood font-medium mt-1">
+                                    Entrada: ${formatDateES(r.entrada)} &rarr; Salida: ${formatDateES(r.salida)}
+                                </p>
+                            </div>
+                            <button onclick="deleteHabitacion(${r.id})" class="self-end sm:self-center text-xs font-medium text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                                <i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Cancelar
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        document.getElementById('form-habitaciones').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const habId = document.getElementById('hab-id').value;
+            const entrada = document.getElementById('hab-entrada').value;
+            const salida = document.getElementById('hab-salida').value;
+            const socio = document.getElementById('hab-socio').value;
+
+            if (salida <= entrada) {
+                showToast('La salida debe ser posterior a la entrada.', 'warning');
+                return;
+            }
+
+            const solapa = state.habitaciones.find(r => r.habId === habId && entrada < r.salida && salida > r.entrada);
+            if (solapa) {
+                showToast(`Esa habitación ya está reservada por ${solapa.socio} en esas fechas.`, 'warning');
+                return;
+            }
+
+            state.habitaciones.push({ id: Date.now(), habId, entrada, salida, socio });
+            saveData();
+            e.target.reset();
+            document.getElementById('hab-entrada').value = getDateStr(0);
+            document.getElementById('hab-salida').value = getDateStr(1);
+            renderAll();
+            showToast('Habitación reservada correctamente.', 'success');
+        });
+
+        function deleteHabitacion(id) {
+            showConfirm('¿Cancelar reserva de habitación?', 'La habitación volverá a quedar libre.', () => {
+                state.habitaciones = state.habitaciones.filter(r => r.id !== id);
+                saveData();
+                renderAll();
+                showToast('Reserva cancelada.', 'info');
+            });
+        }
+
+        // ==========================================
+        // 4. MANTENIMIENTO
+        // ==========================================
+        function renderMantenimiento() {
+            const filtro = document.getElementById('filtro-mantenimiento').value;
+            const list = document.getElementById('lista-mantenimiento');
+            let items = [...state.mantenimiento].reverse();
+            if (filtro !== 'Todos') items = items.filter(m => m.estado === filtro);
+
+            if (items.length === 0) {
+                list.innerHTML = '<p class="text-sm text-baserri-muted text-center py-8">No hay tareas en este estado.</p>';
+                return;
+            }
+
+            list.innerHTML = items.map(m => `
+                <div class="p-4 rounded-xl border border-baserri-stone bg-white space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 class="text-sm font-bold text-baserri-text">${m.titulo}</h4>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${m.prioridad === 'Alta' ? 'bg-red-100 text-red-700' : m.prioridad === 'Media' ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-700'}">
+                                    ${m.prioridad}
+                                </span>
+                            </div>
+                            <p class="text-xs text-baserri-muted mt-1">Socio/a responsable: <span class="font-semibold text-baserri-wood">${m.responsable}</span></p>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-start">
+                            <select onchange="updateMantenimientoEstado(${m.id}, this.value)" class="text-xs font-semibold rounded-lg border border-baserri-stone px-2.5 py-1.5 bg-baserri-bg/40 focus:outline-none">
+                                <option value="Pendiente" ${m.estado === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                                <option value="En proceso" ${m.estado === 'En proceso' ? 'selected' : ''}>En proceso</option>
+                                <option value="Resuelto" ${m.estado === 'Resuelto' ? 'selected' : ''}>Resuelto</option>
+                            </select>
+                            <button onclick="deleteMantenimiento(${m.id})" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Eliminar">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${m.desc ? `<p class="text-xs text-baserri-text bg-baserri-bg/50 p-3 rounded-lg border border-baserri-stone/50">${m.desc}</p>` : ''}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        document.getElementById('filtro-mantenimiento').addEventListener('change', renderMantenimiento);
+
+        document.getElementById('form-mantenimiento').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const titulo = document.getElementById('mant-titulo').value.trim();
+            const prioridad = document.getElementById('mant-prioridad').value;
+            const responsable = document.getElementById('mant-responsable').value;
+            const desc = document.getElementById('mant-desc').value.trim();
+
+            state.mantenimiento.push({ id: Date.now(), titulo, desc, prioridad, estado: 'Pendiente', responsable });
+            saveData();
+            e.target.reset();
+            renderAll();
+            showToast('Tarea añadida al tablón.', 'success');
+        });
+
+        function updateMantenimientoEstado(id, nuevoEstado) {
+            const item = state.mantenimiento.find(m => m.id === id);
+            if (item) {
+                item.estado = nuevoEstado;
+                saveData();
+                renderAll();
+                showToast(`Estado actualizado a: ${nuevoEstado}`, 'info');
+            }
+        }
+
+        function deleteMantenimiento(id) {
+            showConfirm('¿Eliminar tarea?', 'Se borrará permanentemente del tablón.', () => {
+                state.mantenimiento = state.mantenimiento.filter(m => m.id !== id);
+                saveData();
+                renderAll();
+                showToast('Tarea eliminada.', 'info');
+            });
+        }
+
+        // ==========================================
+        // 5. FINANZAS
+        // ==========================================
+        function renderFinanzas() {
+            const ingresos = state.finanzas.filter(m => m.tipo === 'Ingreso').reduce((acc, m) => acc + Number(m.importe), 0);
+            const gastos = state.finanzas.filter(m => m.tipo === 'Gasto').reduce((acc, m) => acc + Number(m.importe), 0);
+            const saldo = ingresos - gastos;
+
+            document.getElementById('fin-saldo').textContent = formatCurrency(saldo);
+            document.getElementById('fin-ingresos').textContent = formatCurrency(ingresos);
+            document.getElementById('fin-gastos').textContent = formatCurrency(gastos);
+
+            const filtro = document.getElementById('filtro-finanzas').value;
+            let items = [...state.finanzas].sort((a, b) => b.fecha.localeCompare(a.fecha));
+            if (filtro !== 'Todos') items = items.filter(m => m.tipo === filtro);
+
+            const tbody = document.getElementById('tabla-finanzas');
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-baserri-muted text-sm">No hay movimientos registrados.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = items.map(m => `
+                <tr class="hover:bg-baserri-bg/40 transition bg-white">
+                    <td class="p-4 text-xs font-medium text-baserri-muted whitespace-nowrap">${formatDateES(m.fecha)}</td>
+                    <td class="p-4 font-medium text-baserri-text">${m.concepto}</td>
+                    <td class="p-4 text-xs font-semibold text-baserri-forest whitespace-nowrap">${m.socio || 'Sociedad'}</td>
+                    <td class="p-4"><span class="text-xs px-2 py-0.5 rounded-md bg-baserri-bg border border-baserri-stone text-baserri-wood whitespace-nowrap">${m.categoria}</span></td>
+                    <td class="p-4 text-right font-bold whitespace-nowrap ${m.tipo === 'Ingreso' ? 'text-emerald-700' : 'text-baserri-wood'}">
+                        ${m.tipo === 'Ingreso' ? '+' : '-'}${formatCurrency(m.importe)}
+                    </td>
+                    <td class="p-4 text-center">
+                        <button onclick="deleteFinanza(${m.id})" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="Eliminar">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        document.getElementById('filtro-finanzas').addEventListener('change', renderFinanzas);
+
+        document.getElementById('form-finanzas').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const tipo = document.querySelector('input[name="fin-tipo"]:checked').value;
+            const concepto = document.getElementById('fin-concepto').value.trim();
+            const importe = parseFloat(document.getElementById('fin-importe').value);
+            const fecha = document.getElementById('fin-fecha').value;
+            const categoria = document.getElementById('fin-categoria').value;
+            const socio = document.getElementById('fin-socio').value;
+
+            state.finanzas.push({ id: Date.now(), tipo, concepto, importe, fecha, categoria, socio });
+            saveData();
+            e.target.reset();
+            document.getElementById('fin-fecha').value = getDateStr(0);
+            renderAll();
+            showToast(`${tipo} registrado en caja.`, 'success');
+        });
+
+        function deleteFinanza(id) {
+            showConfirm('¿Eliminar movimiento?', 'Se recalculará el saldo automáticamente.', () => {
+                state.finanzas = state.finanzas.filter(m => m.id !== id);
+                saveData();
+                renderAll();
+                showToast('Movimiento eliminado.', 'info');
+            });
+        }
+
+        // ==========================================
+        // 6. SOCIOS
+        // ==========================================
+        function renderSocios() {
+            const grid = document.getElementById('grid-socios');
+            if (state.socios.length === 0) {
+                grid.innerHTML = '<div class="sm:col-span-2 bg-baserri-offwhite rounded-2xl border border-baserri-stone p-8 text-center text-baserri-muted text-sm">No hay socios registrados.</div>';
+                return;
+            }
+
+            grid.innerHTML = state.socios.map((s, idx) => {
+                const nEspacios = state.espacios.filter(r => r.socio === s.nombre).length;
+                const nHab = state.habitaciones.filter(r => r.socio === s.nombre).length;
+                const nTareas = state.mantenimiento.filter(m => m.responsable === s.nombre).length;
+                const bgColor = s.color || AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
+
+                return `
+                    <div class="bg-baserri-offwhite rounded-2xl border border-baserri-stone p-5 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-12 h-12 rounded-full text-white flex items-center justify-center font-serif font-bold text-base shrink-0 shadow-sm" style="background-color: ${bgColor}">
+                                    ${getInitials(s.nombre)}
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 class="font-serif text-lg font-bold text-baserri-forest truncate">${s.nombre}</h4>
+                                    <p class="text-xs text-baserri-muted">Socio/a #${idx + 1}</p>
+                                </div>
+                            </div>
+                            <button onclick="deleteSocio(${s.id})" class="p-2 text-baserri-muted hover:text-red-600 hover:bg-red-50 rounded-xl transition shrink-0" title="Eliminar socio">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div class="pt-3 border-t border-baserri-stone/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="flex items-center gap-1 text-baserri-forest font-medium" title="Reservas de Comedor/Txoko">
+                                <i data-lucide="utensils-crossed" class="w-3.5 h-3.5"></i> ${nEspacios} txoko/com.
+                            </span>
+                            <span class="flex items-center gap-1 text-baserri-wood font-medium" title="Reservas de Habitaciones">
+                                <i data-lucide="bed-double" class="w-3.5 h-3.5"></i> ${nHab} hab.
+                            </span>
+                            <span class="flex items-center gap-1 text-baserri-slate font-semibold" title="Tareas de Mantenimiento asignadas">
+                                <i data-lucide="wrench" class="w-3.5 h-3.5"></i> ${nTareas} ${nTareas === 1 ? 'tarea' : 'tareas'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        document.getElementById('form-socios').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nombre = document.getElementById('socio-nombre').value.trim();
+            if (!nombre) return;
+
+            if (state.socios.some(s => s.nombre.toLowerCase() === nombre.toLowerCase())) {
+                showToast(`"${nombre}" ya existe en la lista de socios.`, 'warning');
+                return;
+            }
+
+            const color = AVATAR_PALETTE[state.socios.length % AVATAR_PALETTE.length];
+            state.socios.push({ id: Date.now(), nombre, color });
+            saveData();
+            e.target.reset();
+            renderAll();
+            showToast(`${nombre} añadido a la sociedad.`, 'success');
+        });
+
+        function deleteSocio(id) {
+            const socio = state.socios.find(s => s.id === id);
+            if (!socio) return;
+            showConfirm('¿Eliminar socio/a?', `Se eliminará a "${socio.nombre}" de la lista de socios y de los desplegables.`, () => {
+                state.socios = state.socios.filter(s => s.id !== id);
+                saveData();
+                renderAll();
+                showToast(`${socio.nombre} eliminado.`, 'info');
+            });
+        }
+
+        // ==========================================
+        // RENDER GLOBAL E INICIO
+        // ==========================================
+        function renderAll() {
+            populateSocioSelects();
+            renderInicio();
+            renderEspacios();
+            renderHabitaciones();
+            renderMantenimiento();
+            renderFinanzas();
+            renderSocios();
+            lucide.createIcons();
+        }
+
+        window.onload = function() {
+            document.getElementById('esp-fecha').value = getDateStr(0);
+            document.getElementById('hab-entrada').value = getDateStr(0);
+            document.getElementById('hab-salida').value = getDateStr(1);
+            document.getElementById('fin-fecha').value = getDateStr(0);
+            renderAll();
+        };
+    </script>
+</body>
+</html>
